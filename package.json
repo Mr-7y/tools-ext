@@ -1,0 +1,73 @@
+{
+  "name": "tools",
+  "displayName": "Code Gadgets",
+  "description": "Code Gadgets",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:tools.jsonToPhpArray",
+    "onCommand:tools.toTimestamp",
+    "onCommand:tools.toDatetime"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "submenus": [
+      {
+        "id": "tools.submenu",
+        "label": "代码小工具"
+      }
+    ],
+    "commands": [
+      {
+        "command": "tools.jsonToPhpArray",
+        "title": "JSON转PHP数组"
+      },
+      {
+        "command": "tools.toTimestamp",
+        "title": "时间 → 时间戳"
+      },
+      {
+        "command": "tools.toDatetime",
+        "title": "时间戳 → 时间"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "tools.submenu",
+          "group": "z_tools"
+        }
+      ],
+      "tools.submenu": [
+        {
+          "command": "tools.jsonToPhpArray",
+          "group": "1",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "tools.toTimestamp",
+          "group": "2",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "tools.toDatetime",
+          "group": "3",
+          "when": "editorHasSelection"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.0.0"
+  }
+}
