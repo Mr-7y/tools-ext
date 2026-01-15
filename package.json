@@ -25,15 +25,15 @@
     "commands": [
       {
         "command": "tools.jsonToPhpArray",
-        "title": "JSON转PHP数组"
+        "title": "JSON➡️PHP数组"
       },
       {
         "command": "tools.toTimestamp",
-        "title": "时间 → 时间戳"
+        "title": "时间➡️时间戳"
       },
       {
         "command": "tools.toDatetime",
-        "title": "时间戳 → 时间"
+        "title": "时间戳➡️时间"
       }
     ],
     "menus": {

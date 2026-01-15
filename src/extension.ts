@@ -146,8 +146,6 @@ export function activate(context: vscode.ExtensionContext) {
             vscode.window.showErrorMessage(`不是有效的时间戳: "${text}"`);
             return;
         }
-
-
         const num = Number(text);
         const ts = text.length === 10 ? num * 1000 : num;
         const formatted = timestampToReadable(ts);
