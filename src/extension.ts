@@ -93,7 +93,7 @@ function timestampToReadable(ts: number): string {
 // ========== 激活函数 ==========
 export function activate(context: vscode.ExtensionContext) {
     // JSON → PHP
-    const toPhp = vscode.commands.registerTextEditorCommand('tools.phpToJson', (editor, edit) => {
+    const toPhp = vscode.commands.registerTextEditorCommand('tools.jsonToPhpArray', (editor, edit) => {
         const selection = editor.selection;
         const text = editor.document.getText(selection);
         if (!text.trim()) {

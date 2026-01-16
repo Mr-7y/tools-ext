@@ -9,11 +9,7 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [
-    "onCommand:tools.jsonToPhpArray",
-    "onCommand:tools.toTimestamp",
-    "onCommand:tools.toDatetime"
-  ],
+  "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
     "submenus": [
