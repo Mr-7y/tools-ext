@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
-
+import * as path from 'path';
+import { readConfig, writeConfig, AppEntry } from './configManager';
+import { launchApp } from './launcher';
 // ========== JSON → PHP ==========
 function jsonToPhpArray(obj: any, indentLevel: number = 0): string {
     const indent = '    '.repeat(indentLevel);
@@ -58,7 +60,7 @@ function isTimestamp(str: string): boolean {
 }
 
 // 安全解析时间字符串（支持多种格式）
-function parseToTimestamp(datetimeStr: string): number | null {
+function parseToTimestamp(datetimeStr: string): { "ms": number; sec: number } | null {
     // 补全常见格式
     let fixedStr = datetimeStr.trim();
 
@@ -75,12 +77,13 @@ function parseToTimestamp(datetimeStr: string): number | null {
         const iso = fixedStr.replace(' ', 'T');
         const date2 = new Date(iso);
         if (!isNaN(date2.getTime())) {
-            return date2.getTime();
+            return null;    
         }
         return null;
     }
-
-    return date.getTime();
+    const ms = date.getTime();
+    const sec = Math.floor(ms / 1000); // 秒级时间戳（如：1737648000）
+    return { ms, sec };
 }
 
 // 时间戳转本地可读时间（格式：YYYY-MM-DD HH:mm:ss）
@@ -89,7 +92,72 @@ function timestampToReadable(ts: number): string {
     const pad = (n: number) => n.toString().padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
+//一键启动程序
+function openConfigPanel(context: vscode.ExtensionContext) {
+    const panel = vscode.window.createWebviewPanel(
+        'appManager',
+        '程序管理',
+        vscode.ViewColumn.One,
+        {
+            enableScripts: true,
+            retainContextWhenHidden: true
+        }
+    );
 
+    panel.webview.html = getWebviewContent(panel.webview,context);
+
+    panel.webview.onDidReceiveMessage(message => {
+        switch (message.type) {
+            case 'load':
+                panel.webview.postMessage({ type: 'config', data: readConfig() });
+                break;
+            case 'save':
+                writeConfig(message.data);
+                vscode.window.showInformationMessage('配置已保存');
+                break;
+        }
+    });
+}
+
+function launchAllApps() {
+    const apps = readConfig().filter(a => a.enabled);
+    if (apps.length === 0) {
+        vscode.window.showWarningMessage('没有启用的程序');
+        return;
+    }
+    apps.forEach(app => launchApp(app));
+    vscode.window.showInformationMessage(`已启动  $ {apps.length} 个程序`);
+}
+
+function getWebviewContent(webview: vscode.Webview, context: vscode.ExtensionContext) {
+    const scriptPath = webview.asWebviewUri(vscode.Uri.file(
+        path.join(context.extensionPath, 'media', 'app-manager.js')
+    ));
+
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; }
+    .app-item { border: 1px solid #ddd; padding: 10px; margin: 10px 0; border-radius: 4px; }
+    input, button { padding: 6px 10px; margin: 5px; }
+    button { background: #007acc; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #005a9e; }
+    button.delete { background: #d13438; }
+  </style>
+</head>
+<body>
+  <h2>一键启动程序管理</h2>
+  <div id="appList"></div>
+  <button onclick="addApp()">+ 添加程序</button>
+  <button onclick="saveConfig()">保存配置</button>
+
+  <script src=" $ {scriptPath}"></script>
+</body>
+</html>`;
+}
 // ========== 激活函数 ==========
 export function activate(context: vscode.ExtensionContext) {
     // JSON → PHP
@@ -119,18 +187,27 @@ export function activate(context: vscode.ExtensionContext) {
             vscode.window.showWarningMessage('请选择一个时间字符串');
             return;
         }
-
-        const ts = parseToTimestamp(text);
-        if (ts === null) {
-            vscode.window.showErrorMessage(`无法解析时间: "${text}"`);
+        const result = parseToTimestamp(text);
+        if (result === null) {
+            vscode.window.showErrorMessage(`无法解析时间: " ${text}"`);
             return;
         }
-        const message = `时间戳（毫秒）: ${ts}`;
-        const copyBtn = '复制';
-        const choice = await vscode.window.showInformationMessage(message, copyBtn);
+        // ✅ 正确获取毫秒和秒
+        const { ms, sec } = result;
+        // 现在可以分别使用
+        const message = `时间戳:  ${ms}（毫秒）       ${sec}（秒）`;
+        const copyMsBtn = '复制毫秒';
+        const copySecBtn = '复制秒';
 
-        if (choice === copyBtn) {
-            await vscode.env.clipboard.writeText(ts.toString());
+        const choice = await vscode.window.showInformationMessage(
+            message,
+            copyMsBtn,
+            copySecBtn
+        );
+        if (choice === copyMsBtn) {
+            await vscode.env.clipboard.writeText(ms.toString());
+        } else if (choice === copySecBtn) {
+            await vscode.env.clipboard.writeText(sec.toString());
         }
     });
 
@@ -158,7 +235,14 @@ export function activate(context: vscode.ExtensionContext) {
             await vscode.env.clipboard.writeText(formatted);
         }
     });
-    context.subscriptions.push(toPhp, toDatetime, toTimestamp);
+    
+    context.subscriptions.push(
+        toPhp
+        , toDatetime
+        , toTimestamp
+        , vscode.commands.registerCommand('tools.openConfig',openConfigPanel)
+        ,vscode.commands.registerCommand('tools.launchAll', launchAllApps)
+        );
 }
 
 export function deactivate() { }

@@ -30,6 +30,14 @@
       {
         "command": "tools.toDatetime",
         "title": "时间戳➡️时间"
+      },
+      {
+        "command": "tools.openConfig",
+        "title": "打开程序管理面板"
+      },
+      {
+        "command": "tools.launchAll",
+        "title": "一键启动常用程序"
       }
     ],
     "menus": {
@@ -54,6 +62,23 @@
           "command": "tools.toDatetime",
           "group": "3",
           "when": "editorHasSelection"
+        },
+        {
+          "command": "tools.openConfig",
+          "group": "4",
+          "when": "true"
+        },
+        {
+          "command": "tools.launchAll",
+          "group": "5",
+          "when": "true"
+        }
+      ],
+      "keybindings": [
+        {
+          "command": "tools.launchAll",
+          "key": "ctrl+alt+l",
+          "mac": "cmd+alt+l"
         }
       ]
     }
